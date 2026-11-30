@@ -9,5 +9,10 @@
     "username": "Dr.Hentai",
     "passHash": "14547cb7732ac78e76de078ce51672d05f02c2ab5ccdd9faa6322632a0b04412",
     "createdAt": "2026-11-13T12:33:01.278Z"
+  },
+  {
+    "username": "Алибаба",
+    "passHash": "b39f98cd6525d3c37eb93b6177d78b5c47a211de281f952e041fa9bd9c3c5cb4",
+    "createdAt": "2026-11-30T11:50:57.242Z"
   }
 ]
