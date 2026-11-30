@@ -1,5 +1,22 @@
 [
   {
+    "id": "post-1796044969050-zadf",
+    "type": "video",
+    "title": "поехавшее радио - выпуск #2",
+    "text": "разговоры о важном",
+    "author": "Miralys",
+    "createdAt": "2023-12-11T05:31:00.000Z",
+    "tags": [
+      "дебин",
+      "поехавшие",
+      "радио"
+    ],
+    "likes": [],
+    "comments": [],
+    "mediaUrl": "./uploads/post-1796044969050-zadf.mp4",
+    "thumbUrl": "./uploads/post-1796044969050-zadf_thumb.webp"
+  },
+  {
     "id": "post-1796035767870-s5u9",
     "type": "video",
     "title": "поехавшее радио - выпуск #1",
