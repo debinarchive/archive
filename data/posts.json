@@ -23,7 +23,15 @@
     "likes": [
       "Miralys"
     ],
-    "comments": [],
+    "comments": [
+      {
+        "id": "c-1796421718089-wgf",
+        "author": "Miralys",
+        "text": "нихуя себе малышечка я хуею бля",
+        "likes": [],
+        "createdAt": "2026-12-04T22:01:58.089Z"
+      }
+    ],
     "mediaUrl": "./uploads/post-1796395093395-0q3y.mp4",
     "thumbUrl": "./uploads/post-1796395093395-0q3y_thumb.jpg"
   },
