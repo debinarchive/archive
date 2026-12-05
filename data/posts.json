@@ -56,7 +56,15 @@
     "likes": [
       "Miralys"
     ],
-    "comments": [],
+    "comments": [
+      {
+        "id": "c-1796441257475-g6s",
+        "author": "Miralys",
+        "text": "так и не купили, пидорасы",
+        "likes": [],
+        "createdAt": "2026-12-05T03:27:37.475Z"
+      }
+    ],
     "mediaUrl": "./uploads/post-1796395034045-4q5s.mp4",
     "thumbUrl": "./uploads/post-1796395034045-4q5s_thumb.jpg"
   },
