@@ -10,7 +10,15 @@
     "likes": [
       "Miralys"
     ],
-    "comments": [],
+    "comments": [
+      {
+        "id": "c-1796441139464-8rr",
+        "author": "Miralys",
+        "text": "у меня до сих пор травма",
+        "likes": [],
+        "createdAt": "2026-12-05T03:25:39.464Z"
+      }
+    ],
     "mediaUrl": "./uploads/post-1796395317520-p8hu.mp4",
     "thumbUrl": "./uploads/post-1796395317520-p8hu_thumb.jpg"
   },
