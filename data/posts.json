@@ -53,6 +53,15 @@
           "Викииич"
         ],
         "createdAt": "2026-12-04T22:01:58.089Z"
+      },
+      {
+        "id": "c-1796444339054-are",
+        "author": "Викииич",
+        "text": "у меня встал.",
+        "likes": [],
+        "createdAt": "2026-12-05T04:18:59.054Z",
+        "parentId": "c-1796421718089-wgf",
+        "replyTo": "Miralys"
       }
     ],
     "mediaUrl": "./uploads/post-1796395093395-0q3y.mp4",
