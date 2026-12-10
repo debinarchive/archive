@@ -1807,3 +1807,33 @@ body {
 .detail-quote-text {
   white-space: pre-wrap;
 }
+
+/* Рекламные посты: отдельный закреплённый блок над сеткой обычных постов. */
+#ads-region { display: grid; gap: 18px; margin-bottom: 22px; }
+#ads-region:empty { display: none; }
+.ad-tools { display:flex; align-items:center; flex-wrap:wrap; gap:12px; }
+.ad-tools span, .ad-note { font-size:12px; opacity:.75; }
+.ad-card { min-width:0; padding:20px; border:1px solid #b7a58a; border-radius:12px; background:rgba(199,174,135,.09); overflow:hidden; }
+.ad-header { display:flex; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:14px; }
+.ad-header strong { overflow-wrap:anywhere; }
+.ad-label { margin-left:auto; font-size:12px; opacity:.75; }
+.ad-avatar { width:42px; height:42px; border-radius:50%; object-fit:cover; }
+.ad-card .ad-media { display:block; max-width:100%; width:auto; max-height:640px; height:auto; margin:0 auto 16px; object-fit:contain; border-radius:8px; }
+.ad-card video.ad-media { width:100%; background:#171717; }
+.ad-card h3 { margin:12px 0; overflow-wrap:anywhere; }
+.ad-text { white-space:pre-wrap; overflow-wrap:anywhere; line-height:1.65; margin:12px 0 18px; }
+.ad-link { display:inline-block; text-decoration:none; max-width:100%; overflow-wrap:anywhere; }
+.ad-actions { margin-top:16px; padding-top:12px; border-top:1px dashed #b7a58a; }
+.ad-dialog { width:min(620px,calc(100vw - 24px)); max-height:88dvh; box-sizing:border-box; padding:24px; border:1px solid #b7a58a; border-radius:14px; background:#faf6ed; color:#352c23; }
+.ad-dialog::backdrop { background:rgba(0,0,0,.65); }
+.ad-form { display:grid; gap:14px; }
+.ad-form h3,.ad-form p { margin:0; }
+.ad-form label { display:grid; gap:6px; font-size:14px; }
+.ad-form input:not([type=checkbox]), .ad-form textarea, .ad-form select { box-sizing:border-box; width:100%; padding:10px; color:#352c23; background:white; border:1px solid #b7a58a; border-radius:6px; font:inherit; }
+.ad-form textarea { resize:vertical; }
+.ad-form fieldset { min-width:0; border:1px solid #b7a58a; border-radius:6px; }
+.ad-form fieldset label { margin:10px 0; }
+.ad-form .ad-check { display:flex; align-items:center; gap:8px; }
+#ad-error { color:#9c321c; overflow-wrap:anywhere; }
+#ad-close { margin-left:auto; cursor:pointer; padding:6px 10px; }
+@media(max-width:600px) { .ad-card { padding:14px; } .ad-dialog { padding:16px; } }

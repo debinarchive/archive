@@ -1322,7 +1322,201 @@
     return `«${esc(t)}»`;
   }
 
+  // ====== РЕКЛАМА: отдельные данные, без аккаунтов и уведомлений ======
+  let advertisements = [];
+  let adsLoadWarning = "";
+  let adBusy = false;
+
+  // Only HTTPS external links; local media may live in uploads/. Never accept HTML/data URLs.
+  function adSafeUrl(value, localMedia = false) {
+    const s = String(value || "").trim();
+    if (!s) return "";
+    if (localMedia && /^(?:\.\/)?uploads\/[a-zA-Z0-9_./-]+$/.test(s) && !s.split("/").includes("..")) return s;
+    try {
+      const u = new URL(s);
+      return u.protocol === "https:" && !u.username && !u.password ? u.href : "";
+    } catch { return ""; }
+  }
+
+  async function loadAdvertisements() {
+    adsLoadWarning = "";
+    try {
+      let data;
+      if (IS_GITHUB_READY) {
+        try { data = (await ghGetFile("data/ads.json")).data; }
+        catch {
+          const r = await fetch(`./data/ads.json?t=${Date.now()}`, { cache: "no-store" });
+          if (!r.ok) throw new Error("Не удалось прочитать объявления");
+          data = await r.json();
+        }
+      } else {
+        const r = await fetch(`./data/ads.json?t=${Date.now()}`, { cache: "no-store" });
+        if (!r.ok) throw new Error("Не удалось прочитать объявления");
+        data = await r.json();
+      }
+      if (!Array.isArray(data)) throw new Error("data/ads.json должен содержать массив");
+      advertisements = data.filter(a => a && typeof a === "object" && typeof a.id === "string");
+    } catch (err) {
+      adsLoadWarning = "Не удалось обновить рекламу. " + err.message;
+      // Keep last successful state on a transient network error.
+    }
+  }
+
+  function renderAdvertisements() {
+    const region = document.getElementById("ads-region");
+    if (!region) return;
+    const creator = isCreatorUser();
+    const sorted = [...advertisements].sort((a, b) => (Date.parse(b.createdAt) || 0) - (Date.parse(a.createdAt) || 0));
+    region.innerHTML = `${creator ? `<div class="ad-tools"><button type="button" class="btn-secondary" id="ad-create">+ Рекламный пост</button><span>Всегда выше обычных постов · без уведомлений</span></div>${adsLoadWarning ? `<p role="status">${esc(adsLoadWarning)}</p>` : ""}` : ""}` + sorted.map(a => {
+      const avatar = adSafeUrl(a.avatarUrl, true);
+      const media = adSafeUrl(a.mediaUrl, true);
+      const link = adSafeUrl(a.linkUrl);
+      return `<article class="ad-card" aria-label="Рекламное объявление">
+        <header class="ad-header">${a.name ? `${avatar ? `<img class="ad-avatar" src="${esc(avatar)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : ""}<strong>${esc(a.name)}</strong>` : ""}<span class="ad-label">Реклама${a.ageLabel ? ` · ${esc(a.ageLabel)}` : ""}</span></header>
+        ${media && a.mediaType === "image" ? `<img class="ad-media" src="${esc(media)}" alt="${esc(a.title || a.name || "Рекламный баннер")}" loading="lazy" referrerpolicy="no-referrer">` : ""}
+        ${media && a.mediaType === "video" ? `<video class="ad-media" src="${esc(media)}" controls playsinline preload="metadata"></video>` : ""}
+        ${a.title ? `<h3>${esc(a.title)}</h3>` : ""}
+        ${a.text ? `<p class="ad-text">${esc(a.text)}</p>` : ""}
+        ${a.showLink && link ? `<a class="btn-primary ad-link" href="${esc(link)}" target="_blank" rel="noopener noreferrer sponsored">${esc(a.linkLabel || "Подробнее")}</a>` : ""}
+        ${creator ? `<div class="ad-actions"><button type="button" class="btn-secondary" data-ad-delete="${esc(a.id)}" ${adBusy ? "disabled" : ""}>Удалить рекламу</button></div>` : ""}
+      </article>`;
+    }).join("");
+    document.getElementById("ad-create")?.addEventListener("click", openAdvertisementForm);
+    region.querySelectorAll("[data-ad-delete]").forEach(btn => btn.addEventListener("click", async () => {
+      if (!isCreatorUser() || adBusy || !confirm("Удалить это объявление у всех посетителей?")) return;
+      if (!IS_GITHUB_READY || !ensureTokenInteractive()) return;
+      adBusy = true;
+      renderAdvertisements();
+      try {
+        const id = btn.dataset.adDelete;
+        advertisements = await ghUpdateJson("data/ads.json", list => {
+          if (!isCreatorUser()) throw new Error("Только для создателя");
+          if (!Array.isArray(list)) throw new Error("Неверный формат data/ads.json");
+          return list.filter(a => a.id !== id);
+        }, `Delete advertisement ${id}`);
+        // Deliberately do not delete uploaded media: it could be reused by another ad.
+      } catch (err) { alert("Не удалось удалить рекламу: " + err.message); }
+      finally { adBusy = false; renderAdvertisements(); }
+    }));
+    // Hide the new form immediately if the creator signs out.
+    if (!creator) document.getElementById("ad-dialog")?.close();
+  }
+
+  function openAdvertisementForm() {
+    if (!isCreatorUser() || adBusy) return;
+    let dialog = document.getElementById("ad-dialog");
+    if (!dialog) {
+      dialog = document.createElement("dialog");
+      dialog.id = "ad-dialog";
+      dialog.className = "ad-dialog";
+      dialog.innerHTML = `<form id="ad-form" class="ad-form">
+        <div class="ad-header"><h3>Новый рекламный пост</h3><button type="button" id="ad-close" aria-label="Закрыть">✕</button></div>
+        <p>Закреплён над всеми постами. Аккаунт рекламодателя не создаётся, уведомления не отправляются.</p>
+        <label>Имя рекламодателя / компания (необязательно)<input name="name" maxlength="120"></label>
+        <label>Аватар: HTTPS-ссылка (необязательно)<input name="avatarUrl" type="url" placeholder="https://…"></label>
+        <label>Или загрузить аватар<input name="avatarFile" type="file" accept="image/jpeg,image/png,image/webp,image/gif"></label>
+        <label>Заголовок (необязательно)<input name="title" maxlength="200"></label>
+        <label>Текст (необязательно)<textarea name="text" rows="5" maxlength="15000"></textarea></label>
+        <label>Формат<select name="mediaType"><option value="none">Только текст</option><option value="image">Баннер / фото</option><option value="video">Видео</option></select></label>
+        <fieldset id="ad-media-fields" hidden><legend>Медиа</legend>
+          <label>Прямая HTTPS-ссылка на файл<input name="mediaUrl" type="url" placeholder="https://…"></label>
+          <label>Или загрузить файл<input name="mediaFile" type="file" accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm"></label>
+          <small>Фото до 10 МБ, видео до 24 МБ. Видео: MP4/WebM, не ссылка на страницу YouTube. Файл имеет приоритет над ссылкой.</small>
+        </fieldset>
+        <label>Возраст / дополнительная отметка (необязательно)<input name="ageLabel" maxlength="100" placeholder="0+, 18+ или свой текст"></label>
+        <label class="ad-check"><input name="showLink" type="checkbox"> Добавить кнопку со ссылкой</label>
+        <fieldset id="ad-link-fields" hidden><legend>Кнопка</legend>
+          <label>Название кнопки<input name="linkLabel" maxlength="80" value="Подробнее"></label>
+          <label>HTTPS-ссылка<input name="linkUrl" type="url" placeholder="https://…"></label>
+        </fieldset>
+        <p class="ad-note">Надпись «Реклама» остаётся всегда. Возрастную отметку можно не указывать. Юридическую маркировку при необходимости укажи в тексте.</p>
+        <p id="ad-error" role="status" aria-live="polite"></p>
+        <button type="submit" class="btn-primary" id="ad-submit">Опубликовать</button>
+      </form>`;
+      document.body.appendChild(dialog);
+      const form = dialog.querySelector("form");
+      form.elements.mediaType.addEventListener("change", () => {
+        const type = form.elements.mediaType.value;
+        document.getElementById("ad-media-fields").hidden = type === "none";
+        form.elements.mediaFile.accept = type === "video" ? "video/mp4,video/webm" : "image/jpeg,image/png,image/webp,image/gif";
+      });
+      form.elements.showLink.addEventListener("change", () => { document.getElementById("ad-link-fields").hidden = !form.elements.showLink.checked; });
+      document.getElementById("ad-close").addEventListener("click", () => { if (!adBusy) dialog.close(); });
+      dialog.addEventListener("cancel", e => { if (adBusy) e.preventDefault(); });
+      form.addEventListener("submit", publishAdvertisement);
+    }
+    const form = dialog.querySelector("form");
+    form.reset();
+    document.getElementById("ad-media-fields").hidden = true;
+    document.getElementById("ad-link-fields").hidden = true;
+    document.getElementById("ad-error").textContent = "";
+    dialog.showModal();
+  }
+
+  function validateAdFile(file, type) {
+    if (!file) return;
+    const allowed = type === "video" ? ["video/mp4", "video/webm"] : ["image/jpeg", "image/png", "image/webp", "image/gif"];
+    if (!allowed.includes(file.type)) throw new Error(type === "video" ? "Выбери видео MP4 или WebM" : "Выбери изображение JPG, PNG, WebP или GIF");
+    if (file.size > (type === "video" ? 24 : 10) * 1024 * 1024) throw new Error("Слишком большой файл: фото до 10 МБ, видео до 24 МБ");
+  }
+
+  async function uploadAdFile(file, id, suffix) {
+    const ext = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "image/gif": "gif", "video/mp4": "mp4", "video/webm": "webm" }[file.type];
+    if (!ext || !isCreatorUser()) throw new Error("Загрузка недоступна");
+    const path = `uploads/ads/${id}-${suffix}.${ext}`;
+    await ghPutRaw(path, await blobToBase64(file), `Upload advertisement media ${id}`);
+    return `https://raw.githubusercontent.com/${GH.owner}/${GH.repo}/${GH.branch || "main"}/${path}`;
+  }
+
+  async function publishAdvertisement(e) {
+    e.preventDefault();
+    if (!isCreatorUser() || adBusy) return;
+    const form = e.currentTarget;
+    const error = document.getElementById("ad-error");
+    error.textContent = "";
+    try {
+      if (!IS_GITHUB_READY) throw new Error("Для публикации нужен настроенный репозиторий GitHub");
+      const f = form.elements;
+      const val = name => f.namedItem(name).value.trim();
+      const mediaType = val("mediaType");
+      const mediaFile = mediaType === "none" ? null : f.mediaFile.files[0];
+      const avatarFile = f.avatarFile.files[0];
+      const mediaUrl = mediaType === "none" ? "" : adSafeUrl(val("mediaUrl"));
+      const avatarUrl = adSafeUrl(val("avatarUrl"));
+      const showLink = f.showLink.checked;
+      const linkUrl = showLink ? adSafeUrl(val("linkUrl")) : "";
+      if (val("avatarUrl") && !avatarFile && !avatarUrl) throw new Error("Для аватара нужна HTTPS-ссылка");
+      if (mediaType !== "none" && !mediaFile && !mediaUrl) throw new Error("Выбери файл или укажи прямую HTTPS-ссылку на медиа");
+      if (showLink && !linkUrl) throw new Error("Укажи HTTPS-ссылку для кнопки");
+      if (!val("text") && !val("title") && mediaType === "none") throw new Error("Добавь текст, заголовок или медиа");
+      if ((avatarFile || avatarUrl) && !val("name")) throw new Error("Укажи имя рекламодателя для аватара или убери аватар");
+      validateAdFile(mediaFile, mediaType);
+      validateAdFile(avatarFile, "image");
+      if (!ensureTokenInteractive()) return;
+      const id = `ad-${crypto.randomUUID()}`;
+      const ad = { id, createdAt: new Date().toISOString(), name: val("name"), title: val("title"), text: val("text"), mediaType, mediaUrl, avatarUrl, ageLabel: val("ageLabel"), showLink, linkUrl, linkLabel: showLink ? val("linkLabel") || "Подробнее" : "" };
+      adBusy = true;
+      form.querySelectorAll("input,textarea,select,button").forEach(el => { el.disabled = true; });
+      error.textContent = "Публикуем… Не закрывай страницу.";
+      if (avatarFile) ad.avatarUrl = await uploadAdFile(avatarFile, id, "avatar");
+      if (mediaFile) ad.mediaUrl = await uploadAdFile(mediaFile, id, "media");
+      advertisements = await ghUpdateJson("data/ads.json", list => {
+        if (!isCreatorUser()) throw new Error("Только для создателя");
+        if (!Array.isArray(list)) throw new Error("Неверный формат data/ads.json");
+        return [ad, ...list];
+      }, `Publish advertisement ${id}`);
+      document.getElementById("ad-dialog").close();
+      error.textContent = "";
+    } catch (err) { error.textContent = "Не удалось опубликовать: " + err.message; }
+    finally {
+      adBusy = false;
+      form.querySelectorAll("input,textarea,select,button").forEach(el => { el.disabled = false; });
+      renderAdvertisements();
+    }
+  }
+
   function renderFeed() {
+    renderAdvertisements();
     const grid = document.getElementById("feed-grid");
     const empty = document.getElementById("empty-state");
     const titleEl = document.getElementById("feed-title");
@@ -2808,6 +3002,7 @@
 
   // ====== АВТОРИЗАЦИЯ И ШИЗА С MIRALYS ======
   function updateAuthUI() {
+    renderAdvertisements();
     const btn = document.getElementById("nav-auth-btn");
     const lbl = document.getElementById("nav-auth-label");
     const defSvg = btn.querySelector("svg");
@@ -3385,7 +3580,7 @@
     } catch {}
 
     updateAuthUI();
-    await loadData();
+    await Promise.all([loadData(), loadAdvertisements()]);
     updateAuthUI();
     updateCounts();
     renderFeed();
