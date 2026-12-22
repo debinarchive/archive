@@ -14,10 +14,5 @@
     "username": "Алибаба",
     "passHash": "b39f98cd6525d3c37eb93b6177d78b5c47a211de281f952e041fa9bd9c3c5cb4",
     "createdAt": "2026-11-30T11:50:57.242Z"
-  },
-  {
-    "username": "test",
-    "passHash": "055c4ecd00b4e7cdeed6841eb11708a7dcd8a3b58c8a7a88f389aeae6c71ad4a",
-    "createdAt": "2026-12-22T11:42:17.886Z"
   }
 ]
